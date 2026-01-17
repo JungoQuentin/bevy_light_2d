@@ -2,8 +2,8 @@ use bevy::core_pipeline::FullscreenShader;
 use bevy::prelude::*;
 use bevy::render::render_resource::binding_types::uniform_buffer;
 use bevy::render::render_resource::{
-    BindGroupLayout, BindGroupLayoutEntries, CachedRenderPipelineId, ColorTargetState, ColorWrites,
-    FragmentState, GpuArrayBuffer, MultisampleState, PipelineCache, PrimitiveState,
+    BindGroupLayoutDescriptor, BindGroupLayoutEntries, CachedRenderPipelineId, ColorTargetState,
+    ColorWrites, FragmentState, GpuArrayBuffer, MultisampleState, PipelineCache, PrimitiveState,
     RenderPipelineDescriptor, ShaderStages, TextureFormat,
 };
 use bevy::render::renderer::RenderDevice;
@@ -19,7 +19,7 @@ const SDF_BIND_GROUP_LAYOUT: &str = "sdf_bind_group_layout";
 
 #[derive(Resource)]
 pub struct SdfPipeline {
-    pub layout: BindGroupLayout,
+    pub layout: BindGroupLayoutDescriptor,
     pub pipeline_id: CachedRenderPipelineId,
 }
 
@@ -29,13 +29,15 @@ impl FromWorld for SdfPipeline {
         let pipeline_cache = world.resource::<PipelineCache>();
         let fullscreen_shader = world.resource::<FullscreenShader>();
 
-        let layout = render_device.create_bind_group_layout(
+        let layout = BindGroupLayoutDescriptor::new(
             SDF_BIND_GROUP_LAYOUT,
             &BindGroupLayoutEntries::sequential(
                 ShaderStages::FRAGMENT,
                 (
                     uniform_buffer::<ViewUniform>(true),
-                    GpuArrayBuffer::<ExtractedLightOccluder2d>::binding_layout(render_device),
+                    GpuArrayBuffer::<ExtractedLightOccluder2d>::binding_layout(
+                        &render_device.limits(),
+                    ),
                     uniform_buffer::<PointLightMeta>(false),
                 ),
             ),

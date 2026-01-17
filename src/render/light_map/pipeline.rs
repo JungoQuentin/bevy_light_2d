@@ -3,8 +3,8 @@ use bevy::ecs::resource::Resource;
 use bevy::ecs::world::{FromWorld, World};
 use bevy::render::render_resource::binding_types::{sampler, texture_2d, uniform_buffer};
 use bevy::render::render_resource::{
-    BindGroupLayout, BindGroupLayoutEntries, CachedRenderPipelineId, ColorTargetState, ColorWrites,
-    FragmentState, GpuArrayBuffer, MultisampleState, PipelineCache, PrimitiveState,
+    BindGroupLayoutDescriptor, BindGroupLayoutEntries, CachedRenderPipelineId, ColorTargetState,
+    ColorWrites, FragmentState, GpuArrayBuffer, MultisampleState, PipelineCache, PrimitiveState,
     RenderPipelineDescriptor, Sampler, SamplerBindingType, SamplerDescriptor, ShaderStages,
     TextureFormat, TextureSampleType,
 };
@@ -22,7 +22,7 @@ const LIGHT_MAP_PIPELINE: &str = "light_map_pipeline";
 
 #[derive(Resource)]
 pub struct LightMapPipeline {
-    pub layout: BindGroupLayout,
+    pub layout: BindGroupLayoutDescriptor,
     pub sdf_sampler: Sampler,
     pub pipeline_id: CachedRenderPipelineId,
 }
@@ -32,18 +32,20 @@ impl FromWorld for LightMapPipeline {
         let render_device = world.resource::<RenderDevice>();
         let fullscreen_shader = world.resource::<FullscreenShader>().clone();
 
-        let layout = render_device.create_bind_group_layout(
+        let layout = BindGroupLayoutDescriptor::new(
             LIGHT_MAP_BIND_GROUP_LAYOUT,
             &BindGroupLayoutEntries::sequential(
                 ShaderStages::FRAGMENT,
                 (
                     uniform_buffer::<ViewUniform>(true),
                     uniform_buffer::<ExtractedAmbientLight2d>(true),
-                    GpuArrayBuffer::<ExtractedPointLight2d>::binding_layout(render_device),
+                    GpuArrayBuffer::<ExtractedPointLight2d>::binding_layout(
+                        &render_device.limits(),
+                    ),
                     uniform_buffer::<PointLightMeta>(false),
                     texture_2d(TextureSampleType::Float { filterable: true }),
                     sampler(SamplerBindingType::Filtering),
-                    GpuArrayBuffer::<ExtractedSpotLight2d>::binding_layout(render_device),
+                    GpuArrayBuffer::<ExtractedSpotLight2d>::binding_layout(&render_device.limits()),
                     uniform_buffer::<SpotLightMeta>(false),
                 ),
             ),
